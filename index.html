@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ทำเนียบบุคลากร - กองการศึกษา เทศบาลตำบลหัวดง</title>
+    
+    <!-- React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Sarabun & Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f0f4f8;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Kanit', sans-serif;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .image-container {
+            overflow: hidden;
+        }
+        .image-zoom {
+            transition: transform 0.5s ease;
+        }
+        .card-hover:hover .image-zoom {
+            transform: scale(1.05);
+        }
+        .nav-btn.active {
+            background-color: #1e3a8a; /* blue-900 */
+            color: white;
+            border-color: #1e3a8a;
+        }
+        .nav-btn {
+            background-color: white;
+            color: #4b5563; /* gray-600 */
+            border: 2px solid #e5e7eb; /* gray-200 */
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover:not(.active) {
+            border-color: #93c5fd; /* blue-300 */
+            color: #1d4ed8; /* blue-700 */
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // --- ข้อมูลบุคลากร พร้อมลำดับ (Rank) ---
+        // Rank 1: ผู้บริหารสูงสุด (แถวบนสุด)
+        // Rank 2: รองผู้บริหาร/นักวิชาการ (แถวที่ 2)
+        // Rank 3: ผู้ช่วยนักวิชาการ/ครู (แถวที่ 3)
+        // Rank 4: ผู้ช่วยครูผู้ช่วย (แถวที่ 4)
+        // Rank 5: ครูอัตราจ้าง (แถวที่ 5)
+        // Rank 6: ฝ่ายสนับสนุน/แม่บ้าน/ภารโรง (แถวที่ 6)
+
+        // 1. ข้อมูลกองการศึกษา
+        const divisionData = [
+            { id: 'd1', name: "นางสาวณชนน จันทำโรง", position: "ผู้อำนวยการกองการศึกษา", category: "executive", rank: 1, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765527486/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%E0%B8%81%E0%B8%AD%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2/%E0%B8%9E%E0%B8%B5%E0%B9%88%E0%B9%83%E0%B8%A22_1_cbv9lq.png" },
+            { id: 'd2', name: "นายธรรมนูญ กรเพ็ชร", position: "นักวิชาการศึกษา", category: "academic", rank: 2, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765527489/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%E0%B8%81%E0%B8%AD%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2/%E0%B9%80%E0%B8%95%E0%B9%89_1_oogl9w.png" },
+            { id: 'd3', name: "นางสาวกรณ์กวี ทนุธรรมพิทักษ์", position: "ผู้ช่วยนักวิชาการศึกษา", category: "academic", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765527486/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%E0%B8%81%E0%B8%AD%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2/%E0%B8%AB%E0%B8%A2%E0%B8%B8%E0%B8%99_1_eiy0rx.png" },
+        ];
+
+        // 2. ข้อมูลโรงเรียน
+        const schoolData = [
+            // ผู้บริหาร (Rank 1-2)
+            { id: 1, name: "นางรัชดาภรณ์ พรมจุ้ย", position: "ผู้อำนวยการสถานศึกษา", category: "executive", rank: 1, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512846/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%9C%E0%B8%AD-%E0%B8%A3%E0%B8%AD%E0%B8%87%20%E0%B8%9C%E0%B8%AD/1.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%A3%E0%B8%B1%E0%B8%8A%E0%B8%94%E0%B8%B2%E0%B8%A0%E0%B8%A3%E0%B8%93%E0%B9%8C_%E0%B8%9E%E0%B8%A3%E0%B8%A1%E0%B8%88%E0%B8%B8%E0%B9%89%E0%B8%A2_szybjy.jpg" },
+            { id: 2, name: "นางอนัญญา คล้ายชม", position: "รองผู้อำนวยการสถานศึกษา", category: "executive", rank: 2, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512846/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%9C%E0%B8%AD-%E0%B8%A3%E0%B8%AD%E0%B8%87%20%E0%B8%9C%E0%B8%AD/2.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AD%E0%B8%99%E0%B8%B1%E0%B8%8D%E0%B8%8D%E0%B8%B2_%E0%B8%84%E0%B8%A5%E0%B9%89%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%A1_v9dug1.jpg" },
+            // ครู (Rank 3)
+            { id: 3, name: "นางกลิ่นแก้ว อิ่มเต็ม", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512845/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5/3.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%81%E0%B8%A5%E0%B8%B4%E0%B9%88%E0%B8%99%E0%B9%81%E0%B8%81%E0%B9%89%E0%B8%A7_%E0%B8%AD%E0%B8%B4%E0%B9%88%E0%B8%A1%E0%B9%80%E0%B8%95%E0%B9%87%E0%B8%A1_u756qd.jpg" },
+            { id: 4, name: "นางนพักตร์ณสร รอดจันทร์", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512846/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5/5.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%99%E0%B8%9E%E0%B8%B1%E0%B8%81%E0%B8%95%E0%B8%A3%E0%B9%8C%E0%B8%93%E0%B8%AA%E0%B8%A3_%E0%B8%A3%E0%B8%AD%E0%B8%94%E0%B8%88%E0%B8%B1%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B9%8C_fu2djs.jpg" },
+            { id: 5, name: "นางสิรินรัชต์ คร้ามไพบูลย์", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512845/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5/6.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B4%E0%B8%A3%E0%B8%B4%E0%B8%99%E0%B8%A3%E0%B8%B1%E0%B8%8A%E0%B8%95%E0%B9%8C_%E0%B8%84%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%A1%E0%B9%84%E0%B8%9E%E0%B8%9A%E0%B8%B9%E0%B8%A5%E0%B8%A2%E0%B9%8C_k4tftl.jpg" },
+            { id: 6, name: "นางสาวรุปภา ต้นทิพย์", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512846/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5/4.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%A3%E0%B8%B8%E0%B8%9B%E0%B8%A0%E0%B8%B2_%E0%B8%95%E0%B9%89%E0%B8%99%E0%B8%97%E0%B8%B4%E0%B8%9E%E0%B8%A2%E0%B9%8C_dkxur9.jpg" },
+            { id: 7, name: "นางจิณญามณฑ์ วสุรัตน์ภัสพร", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512846/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/7.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%88%E0%B8%B4%E0%B8%93%E0%B8%8D%E0%B8%B2%E0%B8%A1%E0%B8%93%E0%B8%91%E0%B9%8C_%E0%B8%A7%E0%B8%AA%E0%B8%B8%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B9%8C%E0%B8%A0%E0%B8%B1%E0%B8%AA%E0%B8%9E%E0%B8%A3_uro5kh.jpg" },
+            { id: 8, name: "นายนิรุทธิ์ ยะราช", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/8.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%99%E0%B8%B4%E0%B8%A3%E0%B8%B8%E0%B8%97%E0%B8%98%E0%B8%B4%E0%B9%8C_%E0%B8%A2%E0%B8%B0%E0%B8%A3%E0%B8%B2%E0%B8%8A_zlczyx.jpg" },
+            { id: 9, name: "นายสุทิวัส วิชาเป็ง", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/9.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%AA%E0%B8%B8%E0%B8%97%E0%B8%B4%E0%B8%A7%E0%B8%B1%E0%B8%AA_%E0%B8%A7%E0%B8%B4%E0%B8%8A%E0%B8%B2%E0%B9%80%E0%B8%9B%E0%B9%87%E0%B8%87_ru7no0.jpg" },
+            { id: 10, name: "นางพัชรินทร์ อิ่มเพ็ง", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/10.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%9E%E0%B8%B1%E0%B8%8A%E0%B8%A3%E0%B8%B4%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B9%8C_%E0%B8%AD%E0%B8%B4%E0%B9%88%E0%B8%A1%E0%B9%80%E0%B8%9E%E0%B9%87%E0%B8%87_kul9ms.jpg" },
+            { id: 11, name: "นางวิภา จิตตรง", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512848/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/11.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%A7%E0%B8%B4%E0%B8%A0%E0%B8%B2_%E0%B8%88%E0%B8%B4%E0%B8%95%E0%B8%95%E0%B8%A3%E0%B8%87_ayzv8j.jpg" },
+            { id: 12, name: "นางชัญญานุช จันหมี", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/12.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%8A%E0%B8%B1%E0%B8%8D%E0%B8%8D%E0%B8%B2%E0%B8%99%E0%B8%B8%E0%B8%8A_%E0%B8%88%E0%B8%B1%E0%B8%99%E0%B8%AB%E0%B8%A1%E0%B8%B5_zeupwv.jpg" },
+            { id: 13, name: "นายพีรพงศ์ ไวพยาบาล", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/13.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%9E%E0%B8%B5%E0%B8%A3%E0%B8%9E%E0%B8%87%E0%B8%A8%E0%B9%8C_%E0%B9%84%E0%B8%A7%E0%B8%9E%E0%B8%A2%E0%B8%B2%E0%B8%9A%E0%B8%B2%E0%B8%A5_ksuzjm.jpg" },
+            { id: 14, name: "นางอัญชลี มะโนวรรณ", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512847/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/14.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AD%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%A5%E0%B8%B5_%E0%B8%A1%E0%B8%B0%E0%B9%82%E0%B8%99%E0%B8%A7%E0%B8%A3%E0%B8%A3%E0%B8%93_q11gdj.jpg" },
+            { id: 15, name: "นางทิวาภัทร์ ฟองใหญ่", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512848/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/15.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%97%E0%B8%B4%E0%B8%A7%E0%B8%B2%E0%B8%A0%E0%B8%B1%E0%B8%97%E0%B8%A3%E0%B9%8C_%E0%B8%9F%E0%B8%AD%E0%B8%87%E0%B9%83%E0%B8%AB%E0%B8%8D%E0%B9%88_n7wbij.jpg" },
+            { id: 16, name: "นางสาวรวีวรรณ รุ่งโรจน์", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512848/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/16.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%A3%E0%B8%A7%E0%B8%B5%E0%B8%A7%E0%B8%A3%E0%B8%A3%E0%B8%93_%E0%B8%A3%E0%B8%B8%E0%B9%88%E0%B8%87%E0%B9%82%E0%B8%A3%E0%B8%88%E0%B8%99%E0%B9%8C_v4z1b9.jpg" },
+            { id: 17, name: "นางสาวธนพร ภาสกรวิวัฒน์", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512848/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/17.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%98%E0%B8%99%E0%B8%9E%E0%B8%A3_%E0%B8%A0%E0%B8%B2%E0%B8%AA%E0%B8%81%E0%B8%A3%E0%B8%A7%E0%B8%B4%E0%B8%A7%E0%B8%B1%E0%B8%92%E0%B8%99%E0%B9%8C_tevers.jpg" },
+            { id: 18, name: "นายวุฒิชัย ทุมประเสน", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512848/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/18.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%A7%E0%B8%B8%E0%B8%92%E0%B8%B4%E0%B8%8A%E0%B8%B1%E0%B8%A2_%E0%B8%97%E0%B8%B8%E0%B8%A1%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%AA%E0%B8%99_uqj9wx.jpg" },
+            // ผู้ช่วยครูผู้ช่วย (Rank 4)
+            { id: 19, name: "นางธัญภัสพร นาแหลม", position: "ผู้ช่วยครูผู้ช่วย", category: "teacher", rank: 4, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512852/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5/19.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%98%E0%B8%B1%E0%B8%8D%E0%B8%A0%E0%B8%B1%E0%B8%AA%E0%B8%9E%E0%B8%A3_%E0%B8%99%E0%B8%B2%E0%B9%81%E0%B8%AB%E0%B8%A5%E0%B8%A1_ddifat.jpg" },
+            { id: 20, name: "นายฉัตรชัย นาแหลม", position: "ผู้ช่วยครูผู้ช่วย", category: "teacher", rank: 4, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512853/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%96%E0%B8%A1-%E0%B8%A1%E0%B8%B1%E0%B8%98%E0%B8%A2%E0%B8%A1/20.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%89%E0%B8%B1%E0%B8%95%E0%B8%A3%E0%B8%8A%E0%B8%B1%E0%B8%A2_%E0%B8%99%E0%B8%B2%E0%B9%81%E0%B8%AB%E0%B8%A5%E0%B8%A1_vawe80.jpg" },
+            // ครูอัตราจ้าง (Rank 5)
+            { id: 21, name: "นางสาวรุ่งนภา ทาคำ", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512854/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/23.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%A3%E0%B8%B8%E0%B9%88%E0%B8%87%E0%B8%99%E0%B8%A0%E0%B8%B2_%E0%B8%97%E0%B8%B2%E0%B8%84%E0%B8%B3_gb9gze.jpg" },
+            { id: 22, name: "ว่าที่ร้อยตรีหญิงพรพิมล พรมฉิม", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512857/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/24.%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A2%E0%B8%95%E0%B8%A3%E0%B8%B5%E0%B8%AB%E0%B8%8D%E0%B8%B4%E0%B8%87%E0%B8%9E%E0%B8%A3%E0%B8%9E%E0%B8%B4%E0%B8%A1%E0%B8%A5_%E0%B8%9E%E0%B8%A3%E0%B8%A1%E0%B8%89%E0%B8%B4%E0%B8%A1_jbl66q.jpg" },
+            { id: 23, name: "นางสาวจิราพร จรจันทร์", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512858/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/25.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%88%E0%B8%B4%E0%B8%A3%E0%B8%B2%E0%B8%9E%E0%B8%A3_%E0%B8%88%E0%B8%A3%E0%B8%88%E0%B8%B1%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B9%8C_vwk46b.jpg" },
+            { id: 24, name: "นางสาวอัญชลี ทองเฟือย", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512858/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/26.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%AD%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%A5%E0%B8%B5_%E0%B8%97%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%9F%E0%B8%B7%E0%B8%AD%E0%B8%A2_ox39yo.jpg" },
+            { id: 25, name: "นางสาวเบญจมาศ พวงใส", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512859/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/28.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B9%80%E0%B8%9A%E0%B8%8D%E0%B8%88%E0%B8%A1%E0%B8%B2%E0%B8%A8_%E0%B8%9E%E0%B8%A7%E0%B8%87%E0%B9%83%E0%B8%AA_y9dfmx.jpg" },
+            { id: 26, name: "นายวันชาติ ห้องเข้า", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512863/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A1%E0%B8%B2/29.%E0%B8%99%E0%B8%B2%E0%B8%A2%E0%B8%A7%E0%B8%B1%E0%B8%99%E0%B8%8A%E0%B8%B2%E0%B8%95%E0%B8%B4_%E0%B8%AB%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%82%E0%B9%89%E0%B8%B2_eejuab.jpg" },
+            // ฝ่ายสนับสนุนการสอน (Rank 6)
+            { id: 27, name: "นางสาวพรวรินทร์ อัครวรโชติ", position: "ผู้ช่วยเจ้าพนักงานการเงินและบัญชี", category: "support", rank: 6, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512853/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B8%8A%E0%B9%88%E0%B8%A7%E0%B8%A2%20%E0%B8%88%E0%B8%9E%E0%B8%87.%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B9%80%E0%B8%87%E0%B8%B4%E0%B8%99%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B5/21.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%9E%E0%B8%A3%E0%B8%A7%E0%B8%A3%E0%B8%B4%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B9%8C_%E0%B8%AD%E0%B8%B1%E0%B8%84%E0%B8%A3%E0%B8%A7%E0%B8%A3%E0%B9%82%E0%B8%8A%E0%B8%95%E0%B8%B4_heoxsc.jpg" },
+            { id: 28, name: "นางสาววิไลลักษณ์ หมื่นยา", position: "ผู้ช่วยเจ้าพนักงานการเงินและบัญชี", category: "support", rank: 6, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765512853/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%84%E0%B8%A3%E0%B8%B9%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%B2%E0%B8%A5%E0%B8%AB%E0%B8%B1%E0%B8%A7%E0%B8%94%E0%B8%87/%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B8%8A%E0%B9%88%E0%B8%A7%E0%B8%A2%20%E0%B8%88%E0%B8%9E%E0%B8%87.%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B9%80%E0%B8%87%E0%B8%B4%E0%B8%99%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B5/22.%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%AA%E0%B8%B2%E0%B8%A7%E0%B8%A7%E0%B8%B4%E0%B9%84%E0%B8%A5%E0%B8%A5%E0%B8%B1%E0%B8%81%E0%B8%A9%E0%B8%93%E0%B9%8C_%E0%B8%AB%E0%B8%A1%E0%B8%B7%E0%B9%88%E0%B8%99%E0%B8%A2%E0%B8%B2_uobfme.jpg" }
+        ];
+
+        // 3. ข้อมูลศูนย์พัฒนาเด็กเล็ก (ใหม่)
+        const centerData = [
+            { id: 'c1', name: "นางอรวรรณ แก้วคำ", position: "ครู", category: "teacher", rank: 3, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765531164/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%20%E0%B8%A8%E0%B8%9E%E0%B8%94/LINE_ALBUM_%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B9%83%E0%B8%99%E0%B8%8A%E0%B8%B1%E0%B9%89%E0%B8%99%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99_%E0%B8%AB%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%95%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%A1%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5_%E0%B8%9B_1_or9dwn.jpg" },
+            { id: 'c2', name: "นางชุติกาญจน์ ผาเจริญ", position: "ผู้ช่วยครูผู้ช่วย", category: "teacher", rank: 4, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765531163/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%20%E0%B8%A8%E0%B8%9E%E0%B8%94/LINE_ALBUM_%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B9%83%E0%B8%99%E0%B8%8A%E0%B8%B1%E0%B9%89%E0%B8%99%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99_%E0%B8%AB%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%95%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%A1%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5_%E0%B8%9B__fbrf4j.jpg" },
+            { id: 'c3', name: "นางสาวภัทราพร หมื่นยา", position: "ครูอัตราจ้าง", category: "teacher", rank: 5, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765531166/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%20%E0%B8%A8%E0%B8%9E%E0%B8%94/LINE_ALBUM_%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B9%83%E0%B8%99%E0%B8%8A%E0%B8%B1%E0%B9%89%E0%B8%99%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99_%E0%B8%AB%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%95%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%A1%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%9A%E0%B8%B2%E0%B8%A5_%E0%B8%9B_2_pos7yd.jpg" },
+            { id: 'c4', name: "นางกูล นิลมูล", position: "แม่บ้าน", category: "support", rank: 6, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765531170/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%20%E0%B8%A8%E0%B8%9E%E0%B8%94/messageImage_1765530824795_w5le2o.jpg" },
+            { id: 'c5', name: "นายวิวัฒน์ โสภาอิน", position: "ภารโรง", category: "support", rank: 6, image: "https://res.cloudinary.com/dygneumft/image/upload/v1765531168/%E0%B8%A3%E0%B8%B9%E0%B8%9B%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%A5%E0%B8%B2%E0%B8%81%E0%B8%A3%20%E0%B8%A8%E0%B8%9E%E0%B8%94/messageImage_1765530809937_ehx8lq.jpg" },
+        ];
+
+        // Component: Safe Icon Component to prevent DOM conflict
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const pascalName = name
+                .split('-')
+                .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+                .join('');
+            
+            const iconData = lucide.icons[pascalName];
+
+            if (!iconData) return null;
+
+            try {
+                const element = lucide.createElement(iconData);
+                element.setAttribute('width', size);
+                element.setAttribute('height', size);
+                
+                const currentClass = element.getAttribute('class') || '';
+                const finalClass = `${currentClass} ${className}`.trim();
+                if (finalClass) {
+                    element.setAttribute('class', finalClass);
+                }
+
+                return <span dangerouslySetInnerHTML={{ __html: element.outerHTML }} className="inline-flex items-center" />;
+            } catch (e) {
+                console.error("Icon render error:", e);
+                return null;
+            }
+        };
+
+        // Component: PersonnelCard
+        const PersonnelCard = ({ person }) => {
+            const [isLoaded, setIsLoaded] = useState(false);
+
+            return (
+                <div className="card-hover bg-white rounded-xl shadow-md overflow-hidden flex flex-col h-full border border-gray-100">
+                    <div className="image-container relative h-80 w-full bg-gray-200">
+                        {!isLoaded && (
+                            <div className="absolute inset-0 flex items-center justify-center text-gray-400">
+                                <Icon name="image" size={32} className="animate-pulse" />
+                            </div>
+                        )}
+                        <img 
+                            src={person.image} 
+                            alt={person.name} 
+                            className={`image-zoom w-full h-full object-cover object-top ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+                            onLoad={() => setIsLoaded(true)}
+                            onError={(e) => {
+                                e.target.onerror = null; 
+                                e.target.src = "https://via.placeholder.com/300x400?text=No+Image";
+                            }}
+                        />
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-10">
+                            <h3 className="text-white text-lg font-bold font-heading">{person.name}</h3>
+                            <p className="text-gray-200 text-sm">{person.position}</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Component: Main App
+        const App = () => {
+            // State for Section Switching (division, school, center)
+            const [activeSection, setActiveSection] = useState('division'); 
+            
+            // State for Filtering inside sections
+            const [filter, setFilter] = useState('all');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [filteredData, setFilteredData] = useState([]);
+
+            // Effect to filter data based on section + search + category
+            useEffect(() => {
+                let sourceData = [];
+                if (activeSection === 'division') sourceData = divisionData;
+                else if (activeSection === 'school') sourceData = schoolData;
+                else if (activeSection === 'center') sourceData = centerData;
+
+                let results = sourceData.filter(person => {
+                    const matchesCategory = filter === 'all' || person.category === filter;
+                    const matchesSearch = person.name.includes(searchTerm) || person.position.includes(searchTerm);
+                    return matchesCategory && matchesSearch;
+                });
+
+                // Sort by Rank ascending (Lower rank number = Higher position)
+                // If Rank is same, use ID to maintain original input order
+                results = results.sort((a, b) => {
+                    if (a.rank !== b.rank) {
+                        return a.rank - b.rank;
+                    }
+                    return a.id.toString().localeCompare(b.id.toString(), undefined, { numeric: true });
+                });
+
+                setFilteredData(results);
+            }, [activeSection, filter, searchTerm]);
+
+            // Helper function to group data by rank for rendering
+            const getGroupedByRank = () => {
+                const grouped = filteredData.reduce((acc, person) => {
+                    const r = person.rank || 99; // Default rank if missing
+                    if (!acc[r]) acc[r] = [];
+                    acc[r].push(person);
+                    return acc;
+                }, {});
+                
+                // Sort keys to ensure rank 1 comes before rank 2, etc.
+                const sortedKeys = Object.keys(grouped).sort((a, b) => Number(a) - Number(b));
+                return { grouped, sortedKeys };
+            };
+
+            // Reset filter and search when switching sections
+            const handleSectionChange = (sectionId) => {
+                setActiveSection(sectionId);
+                setFilter('all');
+                setSearchTerm('');
+            };
+
+            const filterTabs = [
+                { id: 'all', label: 'ทั้งหมด' },
+                { id: 'executive', label: 'ผู้บริหาร' },
+                { id: 'teacher', label: 'ครูและบุคลากร' },
+                { id: 'support', label: 'ฝ่ายสนับสนุน' },
+                { id: 'academic', label: 'นักวิชาการ/เจ้าหน้าที่' }, // Added for division
+            ];
+
+            // Helper to get relevant filter tabs based on active section
+            const getRelevantTabs = () => {
+                if (activeSection === 'school' || activeSection === 'center') return filterTabs.filter(t => t.id !== 'academic');
+                if (activeSection === 'division') return filterTabs.filter(t => t.id === 'all' || t.id === 'executive' || t.id === 'academic');
+                return [];
+            };
+
+            const { grouped, sortedKeys } = getGroupedByRank();
+
+            return (
+                <div className="min-h-screen pb-12 flex flex-col">
+                    {/* Main Header - Covers the whole municipality education scope */}
+                    <div className="bg-blue-900 text-white py-12 px-4 shadow-xl">
+                        <div className="container mx-auto max-w-6xl text-center">
+                            <h1 className="text-3xl md:text-4xl font-bold mb-4 leading-tight">ทำเนียบบุคลากรสังกัดกองการศึกษา</h1>
+                            <h2 className="text-xl md:text-2xl text-blue-200 font-medium">เทศบาลตำบลหัวดง อำเภอลับแล จังหวัดอุตรดิตถ์</h2>
+                        </div>
+                    </div>
+
+                    {/* Section Selector (Navigation) */}
+                    <div className="bg-white border-b sticky top-0 z-10 shadow-sm">
+                        <div className="container mx-auto max-w-6xl px-4 py-4">
+                            <div className="flex flex-col md:flex-row justify-center gap-4">
+                                <button 
+                                    onClick={() => handleSectionChange('division')}
+                                    className={`nav-btn px-6 py-4 rounded-lg font-bold text-lg flex items-center justify-center gap-2 ${activeSection === 'division' ? 'active shadow-lg' : ''}`}
+                                >
+                                    <Icon name="building-2" size={20} />
+                                    1. กองการศึกษา
+                                </button>
+                                <button 
+                                    onClick={() => handleSectionChange('school')}
+                                    className={`nav-btn px-6 py-4 rounded-lg font-bold text-lg flex items-center justify-center gap-2 ${activeSection === 'school' ? 'active shadow-lg' : ''}`}
+                                >
+                                    <Icon name="school" size={20} />
+                                    2. โรงเรียนเทศบาลหัวดง
+                                </button>
+                                <button 
+                                    onClick={() => handleSectionChange('center')}
+                                    className={`nav-btn px-6 py-4 rounded-lg font-bold text-lg flex items-center justify-center gap-2 ${activeSection === 'center' ? 'active shadow-lg' : ''}`}
+                                >
+                                    <Icon name="baby" size={20} />
+                                    3. ศูนย์พัฒนาเด็กเล็ก
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="container mx-auto max-w-6xl px-4 mt-8 flex-grow">
+                        
+                        {/* Search & Filter - Show only if not 'center' (waiting data) */}
+                        <div className="mb-8">
+                            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                                <h3 className="text-2xl font-bold text-gray-800 border-l-4 border-blue-600 pl-3">
+                                    {activeSection === 'division' && 'บุคลากรกองการศึกษา'}
+                                    {activeSection === 'school' && 'บุคลากรโรงเรียนเทศบาลหัวดง (ป.ฟักอังกูร)'}
+                                    {activeSection === 'center' && 'บุคลากรศูนย์พัฒนาเด็กเล็กเทศบาลตำบลหัวดง'}
+                                </h3>
+                                
+                                {/* Search Bar */}
+                                <div className="relative w-full md:w-80">
+                                    <input 
+                                        type="text" 
+                                        placeholder="ค้นหาชื่อ หรือตำแหน่ง..." 
+                                        className="w-full py-2 px-10 rounded-full border border-gray-300 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                    <div className="absolute left-3 top-2.5 text-gray-400">
+                                        <Icon name="search" size={20} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Filter Tabs */}
+                            <div className="flex flex-wrap gap-2">
+                                {getRelevantTabs().map(tab => (
+                                    <button 
+                                        key={tab.id}
+                                        onClick={() => setFilter(tab.id)}
+                                        className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                                            filter === tab.id 
+                                            ? 'bg-blue-600 text-white' 
+                                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Data Grid Display */}
+                        {filteredData.length > 0 ? (
+                            <div>
+                                {sortedKeys.map(rank => (
+                                    <div key={rank} className="mb-10 last:mb-0">
+                                        <div className="flex flex-wrap justify-center gap-6">
+                                            {grouped[rank].map(person => (
+                                                <div key={person.id} className="w-full max-w-[300px]">
+                                                    <PersonnelCard person={person} />
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {/* Divider between ranks (optional) */}
+                                        {rank !== sortedKeys[sortedKeys.length-1] && (
+                                            <div className="w-24 h-1 bg-gray-200 mx-auto mt-10 rounded-full"></div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-20 text-gray-500">
+                                <div className="flex justify-center mb-4">
+                                     <Icon name="search-x" size={64} className="text-gray-300" />
+                                </div>
+                                <p className="text-xl">ไม่พบข้อมูลที่ค้นหา</p>
+                                <button 
+                                    onClick={() => {setFilter('all'); setSearchTerm('');}}
+                                    className="mt-2 text-blue-600 hover:underline font-medium"
+                                >
+                                    ล้างการค้นหา
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer */}
+                    <footer className="mt-16 bg-white border-t py-8 text-center text-gray-500 text-sm">
+                        <p className="font-medium text-gray-700 mb-1">กองการศึกษา เทศบาลตำบลหัวดง</p>
+                        <p>อำเภอลับแล จังหวัดอุตรดิตถ์</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
